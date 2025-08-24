@@ -1,81 +1,44 @@
-# PDF Size Reducer (Vite + React)
+# PDF Size Reducer (Vite + React) — Fixed Build
 
-A browser‑only PDF compressor. Upload a PDF, set a target size (MB), and download the compressed result. Uses pdf.js to render pages and jsPDF to rebuild the file.
+This version includes:
+- **@vitejs/plugin-react** in devDependencies (Vercel build fix)
+- **Node engines >=18**
+- **Detached ArrayBuffer fix** (fresh buffer each attempt + cloned buffer before feeding pdf.js)
 
-## Local setup
+## Run locally
 
 ```bash
-# 1) Install
 npm i
-
-# 2) Run dev server
 npm run dev
-
-# 3) Open the URL printed in your terminal
 ```
 
 ## Build
 
 ```bash
 npm run build
-npm run preview   # optional local preview
+npm run preview
 ```
 
-## Deploy options
+## Deploy: GitHub → Vercel (simplest)
 
-### Vercel (recommended)
-1. Create a new Git repo and push this project.
-2. Go to vercel.com → **New Project** → import the repo.
-3. Framework Preset: **Vite** (auto-detected). Build command: `vite build`, Output dir: `dist`.
-4. Deploy.
-
-### Netlify
-1. New site → Import your repo.
-2. Build command: `vite build` , Publish directory: `dist`.
-3. Deploy.
-
-### Static hosting
-Run `npm run build` and upload the `dist/` folder to any static host.
-
-## Notes
-- Client-only approach rasterizes pages (lossy). Great for scans and sharing, but removes selectable text/links.
-- If you need **vector-preserving** compression, add a server function that uses Ghostscript.
-
-### Optional: Node script using Ghostscript (advanced)
+1. **Push to GitHub**
 
 ```bash
-# macOS (brew) install
-brew install ghostscript
+git init
+git add .
+git commit -m "init fixed"
+git branch -M main
+git remote add origin https://github.com/<you>/pdf-size-reducer-vite-fixed.git
+git push -u origin main
 ```
 
-```js
-// compress-pdf.js (Node script)
-import { spawn } from 'node:child_process'
+2. **Import to Vercel**
+- Vercel → New Project → Import GitHub repo
+- Build Command: `npm run build`
+- Output Directory: `dist`
+- Deploy
 
-export async function compressPDF(inputPath, outputPath, quality = 'ebook') {
-  // quality: screen | ebook | printer | prepress
-  const args = [
-    '-sDEVICE=pdfwrite',
-    '-dCompatibilityLevel=1.6',
-    '-dPDFSETTINGS=/' + quality,
-    '-dDetectDuplicateImages=true',
-    '-dCompressFonts=true',
-    '-dDownsampleColorImages=true',
-    '-dColorImageDownsampleType=/Bicubic',
-    '-dColorImageResolution=110',
-    '-dDownsampleGrayImages=true',
-    '-dGrayImageDownsampleType=/Bicubic',
-    '-dGrayImageResolution=110',
-    '-dDownsampleMonoImages=true',
-    '-dMonoImageDownsampleType=/Subsample',
-    '-dMonoImageResolution=150',
-    '-o', outputPath,
-    inputPath,
-  ]
-  return new Promise((resolve, reject) => {
-    const ps = spawn('gs', args)
-    ps.on('error', reject)
-    ps.on('close', (code) => (code === 0 ? resolve(true) : reject(new Error('Ghostscript failed'))))
-  })
-}
-```
+(If the app is in a **subfolder**, set that as the Root Directory in Vercel.)
+
+## Notes
+- Client-only approach rasterizes pages (lossy). For vector-preserving compression, add a server route that uses Ghostscript.

@@ -39,7 +39,9 @@ export default function App() {
   }
 
   async function rasterizeToPdf(arrayBuffer: ArrayBuffer, opts: { dpi: number; quality: number }) {
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
+    // Clone the buffer so pdf.js can safely transfer it to its worker
+    const data = new Uint8Array(arrayBuffer.slice(0))
+    const pdf = await pdfjsLib.getDocument({ data }).promise
     const totalPages = pdf.numPages
     let built: jsPDF | null = null
 
@@ -71,7 +73,7 @@ export default function App() {
     return built!.output('blob') as Blob
   }
 
-  async function binarySearchQuality(arrayBuffer: ArrayBuffer, targetBytes: number, startDpi: number) {
+  async function binarySearchQuality(file: File, targetBytes: number, startDpi: number) {
     let low = 0.3, high = 0.95
     let best: { blob: Blob; size: number; dpi: number; q: number } | null = null
     let dpiLocal = startDpi
@@ -79,7 +81,9 @@ export default function App() {
     for (let attempt = 0; attempt < 6; attempt++) {
       const mid = (low + high) / 2
       setStatus(`Building at ${dpiLocal} DPI, quality ${(mid * 100).toFixed(0)}%…`)
-      const blob = await rasterizeToPdf(arrayBuffer, { dpi: dpiLocal, quality: mid })
+      // Fresh buffer each attempt to avoid detached ArrayBuffer
+      const buf = await file.arrayBuffer()
+      const blob = await rasterizeToPdf(buf, { dpi: dpiLocal, quality: mid })
       const size = blob.size
 
       if (!best || (size <= targetBytes && size > (best?.size ?? 0))) {
@@ -98,7 +102,7 @@ export default function App() {
     if (best && best.size > targetBytes * 1.15 && dpiLocal > 110) {
       dpiLocal = Math.floor(dpiLocal * 0.8)
       setStatus(`Output still large. Dropping DPI to ${dpiLocal} and retrying…`)
-      return binarySearchQuality(arrayBuffer, targetBytes, dpiLocal)
+      return binarySearchQuality(file, targetBytes, dpiLocal)
     }
 
     return best
@@ -112,15 +116,15 @@ export default function App() {
     setProgress(0)
 
     try {
-      const buf = await pdfFile.arrayBuffer()
       const targetBytes = Math.max(50 * 1024, Math.floor(targetMB * 1024 * 1024))
 
       setStatus('Quick build with current DPI/quality to gauge size…')
-      let blob = await rasterizeToPdf(buf, { dpi, quality })
+      // Fresh buffer on first pass
+      let blob = await rasterizeToPdf(await pdfFile.arrayBuffer(), { dpi, quality })
 
       if (blob.size > targetBytes) {
         setStatus('Optimizing to reach target size…')
-        const best = await binarySearchQuality(buf, targetBytes, dpi)
+        const best = await binarySearchQuality(pdfFile, targetBytes, dpi)
         if (best) {
           blob = best.blob
           setDpi(best.dpi)
