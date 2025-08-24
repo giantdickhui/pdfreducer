@@ -1,44 +1,24 @@
-# PDF Size Reducer (Vite + React) — Fixed Build
+# PDF & Image Size Reducer (Vite + React)
 
-This version includes:
-- **@vitejs/plugin-react** in devDependencies (Vercel build fix)
-- **Node engines >=18**
-- **Detached ArrayBuffer fix** (fresh buffer each attempt + cloned buffer before feeding pdf.js)
+- **User-friendly UI** with tabs & dropzones
+- **PDF**: enter size limit only (MB); app auto‑tunes DPI + JPEG quality
+- **Images**: enter per‑image size limit; app auto‑searches quality and downscales if needed (WebP for transparency)
 
-## Run locally
-
+## Local run
 ```bash
 npm i
 npm run dev
 ```
 
 ## Build
-
 ```bash
 npm run build
 npm run preview
 ```
 
-## Deploy: GitHub → Vercel (simplest)
+## Deploy (GitHub → Vercel)
+- Push this folder to GitHub.
+- Import the repo in Vercel.
+- Build: `npm run build`  •  Output: `dist`
 
-1. **Push to GitHub**
-
-```bash
-git init
-git add .
-git commit -m "init fixed"
-git branch -M main
-git remote add origin https://github.com/<you>/pdf-size-reducer-vite-fixed.git
-git push -u origin main
-```
-
-2. **Import to Vercel**
-- Vercel → New Project → Import GitHub repo
-- Build Command: `npm run build`
-- Output Directory: `dist`
-- Deploy
-
-(If the app is in a **subfolder**, set that as the Root Directory in Vercel.)
-
-## Notes
-- Client-only approach rasterizes pages (lossy). For vector-preserving compression, add a server route that uses Ghostscript.
+Node 18+ recommended. `@vitejs/plugin-react` already included.
